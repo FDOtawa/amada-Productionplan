@@ -61,7 +61,7 @@
       if (/NEWAGRIP-?S|油圧AGRIP-?S/.test(t)) m.add('AGRIP-S');
       // 大型：Y4軸は「ヘビーバックゲージY4軸自動」の行の ● で判断（本体の標準の行「…Y4軸選択時は「無」を選択」は見ない。2026-10-16 ユーザー確認）
       if (/ヘビーバックゲージY4|Y4軸自動/.test(t) && !/本体|選択時/.test(t)) m.add('ﾍﾋﾞｰﾊﾞｯｸｹﾞｰｼﾞY4軸');
-      if (/LEDライト/.test(t) && /後方/.test(t)) m.add('後方LED');
+      if ((/LEDライト/.test(t) && /後方/.test(t)) || (/^.{0,2}LED/.test(t) && /後|\(4|のみ|のあ/.test(t) && !/前/.test(t))) m.add('後方LED'); // 大型の様式によって「LEDライト（後方）」「LED照明（後のみ）」（2026-11-28：HRBC3504 は「LED(45のあ)」と読んだ）
       if (/LED.{0,3}[照昭妥属]?明/.test(t) && !/標準/.test(t)) m.add('LED照明'); // 「LED有属明有」（10301115）など
       // ﾜｰｸｾﾝｻはオプションの「ヘビーワークセンサー突き当て」の ● で判断。特殊仕様の中の「ワークセンサツキアテ」（①〜⑧の行。番号を読み落とすことがある）は特殊仕様の「1」で足りる
       if (/ワークセンサ/.test(t) && !sp && /ヘ.?ビ|突/.test(t) && !/ツキアテ|切替|特殊/.test(t)) m.add('ﾜｰｸｾﾝｻ');
@@ -72,7 +72,7 @@
     return m;
   }
   // 備考に「有り」と書いてあるのに ● が無い OP（ｱﾝﾏｯﾁ有）
-  const NOTE_KEYS = [[/Lシフト/, 'Lｼﾌﾄ'], [/オートクラウニング|自動クラウニング/, '自動ｸﾗｳﾆﾝｸﾞ'], [/2人操作フット|二人フット/, '二人ﾌｯﾄ'], [/制御ASSY|セイギョツイカ/, '制御ASSY(IO)'],
+  const NOTE_KEYS = [[/Lシフト/, 'Lｼﾌﾄ'], [/オートクラウニング|自動クラウニング/, '自動ｸﾗｳﾆﾝｸﾞ'], [/2人操作フット|二人フット|[2二]人.{0,3}[フブ]ット[ペベ]ダル/, '二人ﾌｯﾄ'], [/制御ASSY|セイギョツイカ/, '制御ASSY(IO)'],
     [/AGRIP-?A/, 'AGRIP-A'], [/追従装置/, '追従装置SF1224'], [/角度センサ/, 'BI-S'], [/ロボットI\/?F/, 'ﾛﾎﾞｯﾄI/F']];
   function mismatch(notes, m) {
     const t = N(notes), out = [];
@@ -97,6 +97,9 @@
     const kind = srb ? (t >= 220 ? 'SRB中型' : 'SRB小型') : t >= 350 ? 'HRB大型' : t === 220 ? 'HRB中型' : 'HRB小型';
     // 国名が読めないときは、客先名（納入先・契約先）から探す（アプリの countryOf）
     let cn = country(h.country);
+    // ブロックとして読み直した国名（横向きの様式。2026-11-28）：国名がそのまま入っているときだけ使う。
+    // 似た字の国に寄せる country2 より先に見る（35045035 で別の欄の「占癌計トル」をトルコにしていた）
+    if (!COUNTRIES.includes(cn)) { const st = raw => { const t = N(raw); return COUNTRIES.slice().sort((a, b) => b.length - a.length).find(c => t.includes(c)) || ''; }; cn = st(h.country6) || st(h.country26) || cn; }
     if (!COUNTRIES.includes(cn) && h.country2 && COUNTRIES.includes(country(h.country2))) cn = country(h.country2); // 海外向けの HG の様式は国名が「仕向仕様」の下（2026-10-24）
     if (!COUNTRIES.includes(cn) && h.countryW && COUNTRIES.includes(country(h.countryW))) cn = country(h.countryW); // 国名の字だけで読み直した結果（2026-10-27）
     if (!COUNTRIES.includes(cn) && opts.countryOf) cn = opts.countryOf(h.dest || '') || opts.countryOf(h.contract || '') || cn;
@@ -120,7 +123,7 @@
     }
     if (large) {
       f[8] = !m.has('AS-01');
-      f[29] = m.has('ﾍﾋﾞｰﾊﾞｯｸｹﾞｰｼﾞY4軸'); f[30] = m.has('BI-L1'); f[31] = m.has('BI-L2'); f[32] = m.has('後方LED'); f[33] = m.has('AS-01');
+      f[29] = m.has('ﾍﾋﾞｰﾊﾞｯｸｹﾞｰｼﾞY4軸'); f[30] = m.has('BI-L1') || m.has('BI-S1'); f[31] = m.has('BI-L2') || m.has('BI-S2'); /* 大型の角度センサーは Bi-L だけ（「Bi-LⅡ」を「Bi十昌」と読むと Bi-S に見える。2026-11-28 HRBC3504） */ f[32] = m.has('後方LED'); f[33] = m.has('AS-01');
       f[34] = ag || m.has('AGRIP-S'); f[35] = m.has('ﾛﾎﾞｯﾄI/F') || m.has('ﾀﾞｲﾘﾌﾄI/F'); f[36] = m.has('ﾜｰｸｾﾝｻ');
       f[37] = !m.has('QF1'); f[38] = m.has('QF1'); f[39] = m.has('制御ASSY(IO)'); f[40] = m.has('二人ﾌｯﾄ'); f[41] = atc;
     }

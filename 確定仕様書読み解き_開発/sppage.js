@@ -103,7 +103,8 @@
     const AN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     { const r = await ocrText(worker, crop('ym'), 7); const m = r.t.match(/(20)?(\d\d)\D{0,2}(\d{1,2})月/); head.ym = m ? `20${m[2]}年${+m[3]}月` : ''; head.ymRaw = r.t; }
     { const r = await ocrText(worker, crop('ser'), 7, AN); const m = r.t.match(/[A-Z]{0,3}\d{5,8}/); head.ser = m ? m[0] : r.t; }
-    { const r = await ocrText(worker, crop('model'), 7, AN + '-._'); const t = r.t.replace(/^[^A-Z]*?[I1L]?RB(?=C?\d)/, 'HRB'), m = t.match(/(HRBC|HRB|SRB|HG|EGB)\d{3,4}[A-Z]*/); head.model = m ? m[0] : r.t; }
+    // 機種名の頭の H を R・K と読むことがある（2026-11-28：HRBC3504→「RRBC3504」、HG2204→「RG2204」で飛ばしていた）
+    { const r = await ocrText(worker, crop('model'), 7, AN + '-._'); const t = r.t.replace(/^[^A-Z]*?[I1LRHK]?RB(?=C?\d)/, 'HRB').replace(/^[^A-Z]*?[RNKB]G(?=\d{4})/, 'HG'), m = t.match(/(HRBC|HRB|SRB|HG|EGB)\d{3,4}[A-Z]*/); head.model = m ? m[0] : r.t; }
     // EGB の機種名の数字4桁を英字に読んだとき（「EGB401OE」＝0 を O。2026-11-26 2027年2月 41077247 を EGB 以外で飛ばしていた）は数字に直す
     head.model = String(head.model || '').replace(/^E[G6]B([0-9OoDIl]{4})(?=[A-Z]|$)/, (x, d) => 'EGB' + d.replace(/[OoD]/g, '0').replace(/[Il]/g, '1'));
     // EGB（2026-11-20）：1行として読むと機種名の後ろの「AE」を落とすことがある（「EGB1303AE」→「EGB1303」）ので、1語として読み直して長い方を使う。
@@ -135,7 +136,8 @@
     }
     if (BOX.country2) head.country2 = (await ocrText(worker, crop('country2'), 7)).t; // どちらの国名を使うかは判定（SpJudge）で決める
     // EGB（2026-11-20）：国名の欄の下の罫線のかけらを「ーー」と読み、「日本」が「目本」「上を」になる → ブロックとして読み直したもの（psm 6）も残す（判定で使う）
-    if (/^EGB\d/.test(head.model)) { head.country6 = (await ocrText(worker, crop('country', 3, 'country6'), 6)).t; if (BOX.country2) head.country26 = (await ocrText(worker, crop('country2', 3, 'country26'), 6)).t; }
+    // HRB大型・HG（横向きの様式）も同じ（2026-11-28：35045037 の「日本」を「ーー上邊本」と読み、仕向が EXP になった）
+    if (/^EGB\d/.test(head.model) || form === 'landscape') { head.country6 = (await ocrText(worker, crop('country', 3, 'country6'), 6)).t; if (BOX.country2) head.country26 = (await ocrText(worker, crop('country2', 3, 'country26'), 6)).t; }
     // 客先名：日本語の文字の間の空白は消し、英語の単語の間の空白は1つ残す（Amada (India) Pvt. Ltd. など）
     const nameText = r => String(r.raw || '').normalize('NFKC').replace(/\s+/g, ' ').trim().replace(/ (?![!-~])|(?<![!-~]) /g, '');
     head.contract = nameText(await ocrText(worker, crop('contract', 3), 7));
