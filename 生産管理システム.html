@@ -917,7 +917,7 @@ html[data-theme="black"] .sp-opt.spare{background:transparent;color:#7D868F}
 <p>HRB・SRB の確定仕様書（<b>PDF</b>。スキャンした画像の PDF でも読めます）を1ページずつ読み、OP一覧のきまりで帳票（Excel）を作ります。1ページ＝1シリアルです。</p>
 <ol class="legend"><li><span class="no">1</span><div><b>読み取り中</b>：「確定仕様書を読み解いています（○ / ○ ページ）」の画面に、読み終わったページの数と残りの時間の目安が出ます。<b>いくつかのページを同時に読む</b>ので、70ページでおよそ5〜10分です（PC の性能によります。CPU の多い PC ほど速くなります。初回だけ準備に少し時間がかかります）。「中止」で止められます。</div></li>
 <li><span class="no">2</span><div><b>読む所</b>：上の欄の生産年月・SER №・機種名・国名・契約先・納入先・特殊機№と、「確定」の列に ● が付いた行の項目名、右側の備考です。</div></li>
-<li><span class="no">3</span><div><b>読まないページ</b>：<b>ラック登録一覧</b>、<b>納入先が AESA</b> のページ、<b>HRB・SRB 以外の機種</b>のページ（組付仕様書の HG・EGB など）、一覧表など確定仕様書の様式でないページは飛ばします。<b>横向きの確定仕様書</b>（HRB大型など。組付仕様書の中にあります）も、向きを自動で直して読みます（「【ベンディング 先行配布】組付仕様書(中型)」の PDF をそのまま取り込めば、HRB大型のページだけが帳票に出ます）。</div></li>
+<li><span class="no">3</span><div><b>読まないページ</b>：<b>ラック登録一覧</b>、<b>納入先が AESA</b> のページ、<b>HRB・SRB 以外の機種</b>のページ（組付仕様書の HG・EGB など）、一覧表など確定仕様書の様式でないページは飛ばします。<b>横向きの確定仕様書</b>（HRB大型など。組付仕様書の中にあります）も、向きを自動で直して読みます（「【ベンディング 先行配布】組付仕様書(中型)」の PDF をそのまま取り込めば、HRB大型のページだけが帳票に出ます。HRBC3504 などの HRBC も読みます）。機種名の頭の「H」が読み取りで「R」になっても HRB・HG と見なすので、機種名の読み違いでページを飛ばすことは少なくなっています。「読み取りの記録」のシートで、飛ばしたページの理由を確かめられます。</div></li>
 <li><span class="no">4</span><div><b>保存</b>：読み終わると保存の画面が開きます（保存先は設定の「02 確定仕様書読み解き」のフォルダ）。ファイル名は「<b>HRB・SRB 確定仕様書読み解き 2026年12月</b>」のように、機種のボタン名＋確定仕様書読み解き＋客先の生産月です（自由に変えられます）。保存すると、取り込んだファイルと機種の選択はクリアされます。保存をキャンセルしたときは、もう一度「読み解き開始」を押せば読み直さずに保存の画面が開きます。</div></li>
 <li><span class="no">5</span><div><b>読み解き済みの PDF</b>（2026-10-24〜）：Excel と一緒に、取り込んだ PDF ごとに「（元の名前） 読み解き済み.pdf」を<b>同じフォルダに保存</b>します（元の PDF はそのまま）。帳票で「1」にした OP の根拠の行は、オプション名の欄を<b>黄色の蛍光ペン</b>で塗ります。● ではなく条件で付けた OP（W24・W61・標準ﾌﾞﾚｰｶ・特殊仕様・ATC装置・LEDｹｰﾌﾞﾙ など）は、OP の記載の最後の項目「<b>別紙仕様書</b>」の行から1行あけて、<b>1行に1つずつ赤字</b>（2行分くらいの大きさ・黄色の蛍光ペン付き）で書きます（「別紙仕様書」が無い様式はオプションの表の最終行のあと。備考欄などの枠は使いません）。読まなかったページはそのまま入ります。ファイルは画像の PDF（130dpi）で、32ページで約7MB です。<b>文字の読み違いで判断できなかった行は塗られない</b>ので、帳票と見比べるときの目印にしてください。</div></li></ol>
 <table class="mt"><tr><th>帳票の列</th><th>中身</th></tr>
@@ -1089,7 +1089,7 @@ html[data-theme="black"] .sp-opt.spare{background:transparent;color:#7D868F}
 <table class="mt"><thead><tr><th>盤</th><th>JIT日（初期値）</th></tr></thead><tbody>
 <tr><td>ATC盤（㈱ｱｻﾋ）</td><td>制御盤JIT日の 60営業日前</td></tr><tr><td>ATC盤（ITｴﾝｼﾞ）</td><td>30営業日前</td></tr>
 <tr><td>ATC盤（富士宮・土岐）</td><td>14営業日前</td></tr><tr><td>LC盤</td><td>10営業日前</td></tr><tr><td>LD盤</td><td>3営業日前</td></tr></tbody></table>
-<div class="tip"><b>営業日</b>は、会社カレンダー（赤い網掛けが休み）の休みを除いた日です（土曜は営業日）。2026年は令和8年度カレンダーを使います。カレンダーがまだ入っていない年は、仮に日曜・月曜・祝日を休みとして数えます。<br>例：制御盤JIT日 2026/8/1 → ATC盤 7/14、LC盤 7/18、LD盤 7/29</div>
+<div class="tip"><b>営業日</b>は、会社カレンダー（赤い網掛けが休み）の休みを除いた日です（土曜は営業日）。2026年は令和8年度、2027年は令和9年度のカレンダーを使います（有給計画付与の青い日は営業日）。カレンダーがまだ入っていない年（2028年以降）は、仮に日曜・月曜・祝日を休みとして数えます。<br>例：制御盤JIT日 2026/8/1 → ATC盤 7/14、LC盤 7/18、LD盤 7/29</div>
 <div class="tip">さかのぼる<b>営業日数は、設定の「EGB別盤設定」で変えられます</b>（11章の③）。初期値から変えているときは、保存画面に計算に使った日数が出ます。</div>
 <h4>AESA シート</h4>
 <ul><li>A列のシリアルは「TS」を消さず、そのまま使います（例：EGRE6037）。</li>
@@ -2436,11 +2436,15 @@ function hankakuName(t){
 // 行の網掛け：AESA シートから引き出した行＝薄い黄、納入先 ITｴﾝｼﾞ＝薄い青（見出しより濃い）、㈱ｱｻﾋ＝薄い赤
 function egbSubFill(x){ return x.sheet === 'AESA' ? 'yellow' : x.shipTo === 'ITｴﾝｼﾞ' ? 'blue' : x.shipTo === '㈱ｱｻﾋ' ? 'red' : ''; }
 // 会社カレンダー（赤い網掛け＝休み）。営業日＝この休みを除いた日。2026年はユーザー提供の令和8年度カレンダー。
-// カレンダーが無い年は、仮に「日曜・月曜・祝日を休み」とする（2026-10-13 ユーザー指示 A案。2027年版は後で入る）
+// 2027年は令和9年度カレンダー（2026-12-01 ユーザー提供。年間休日114日・操業日251日。青い日＝有給計画付与 2/22・8/12 は営業日）。
+// カレンダーが無い年は、仮に「日曜・月曜・祝日を休み」とする（2026-10-13 ユーザー指示 A案）
 const COMPANY_HOLIDAYS = {
   2026: { 1: [1,2,3,4,11,12,18,19,25,26], 2: [1,2,8,11,15,22,23], 3: [1,2,8,9,15,20,22,23,29,30], 4: [5,6,12,13,19,20,26,29],
           5: [3,4,5,6,10,17,18,24,25,31], 6: [1,7,8,14,15,21,22,28,29], 7: [5,6,12,13,19,20,26,27], 8: [2,9,10,11,13,14,15,16,23,24,30,31],
           9: [6,7,13,20,21,22,23,27], 10: [4,5,11,12,18,19,25], 11: [1,2,3,8,15,16,22,23,29,30], 12: [6,13,14,20,21,27,28,29,30,31] },
+  2027: { 1: [1,2,3,4,10,11,17,18,24,25,31], 2: [1,7,11,14,15,21,23,28], 3: [1,7,8,14,15,21,22,28,29], 4: [4,5,11,12,18,19,25,29],
+          5: [2,3,4,5,9,10,16,17,23,24,30,31], 6: [6,7,13,14,20,21,27,28], 7: [4,5,11,12,18,19,25,26], 8: [1,2,8,11,13,14,15,16,22,23,29,30],
+          9: [5,6,12,13,19,20,23,26,27], 10: [3,4,10,11,17,18,24,25,31], 11: [3,7,8,14,15,21,22,23,28,29], 12: [5,6,12,13,19,20,26,29,30,31] },
 };
 function isBusinessDay(d){
   const cal = COMPANY_HOLIDAYS[d.getFullYear()];
@@ -4144,7 +4148,8 @@ var spFiles = [], spMachine = '';
     const AN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     { const r = await ocrText(worker, crop('ym'), 7); const m = r.t.match(/(20)?(\d\d)\D{0,2}(\d{1,2})月/); head.ym = m ? `20${m[2]}年${+m[3]}月` : ''; head.ymRaw = r.t; }
     { const r = await ocrText(worker, crop('ser'), 7, AN); const m = r.t.match(/[A-Z]{0,3}\d{5,8}/); head.ser = m ? m[0] : r.t; }
-    { const r = await ocrText(worker, crop('model'), 7, AN + '-._'); const t = r.t.replace(/^[^A-Z]*?[I1L]?RB(?=C?\d)/, 'HRB'), m = t.match(/(HRBC|HRB|SRB|HG|EGB)\d{3,4}[A-Z]*/); head.model = m ? m[0] : r.t; }
+    // 機種名の頭の H を R・K と読むことがある（2026-11-28：HRBC3504→「RRBC3504」、HG2204→「RG2204」で飛ばしていた）
+    { const r = await ocrText(worker, crop('model'), 7, AN + '-._'); const t = r.t.replace(/^[^A-Z]*?[I1LRHK]?RB(?=C?\d)/, 'HRB').replace(/^[^A-Z]*?[RNKB]G(?=\d{4})/, 'HG'), m = t.match(/(HRBC|HRB|SRB|HG|EGB)\d{3,4}[A-Z]*/); head.model = m ? m[0] : r.t; }
     // EGB の機種名の数字4桁を英字に読んだとき（「EGB401OE」＝0 を O。2026-11-26 2027年2月 41077247 を EGB 以外で飛ばしていた）は数字に直す
     head.model = String(head.model || '').replace(/^E[G6]B([0-9OoDIl]{4})(?=[A-Z]|$)/, (x, d) => 'EGB' + d.replace(/[OoD]/g, '0').replace(/[Il]/g, '1'));
     // EGB（2026-11-20）：1行として読むと機種名の後ろの「AE」を落とすことがある（「EGB1303AE」→「EGB1303」）ので、1語として読み直して長い方を使う。
@@ -4176,7 +4181,8 @@ var spFiles = [], spMachine = '';
     }
     if (BOX.country2) head.country2 = (await ocrText(worker, crop('country2'), 7)).t; // どちらの国名を使うかは判定（SpJudge）で決める
     // EGB（2026-11-20）：国名の欄の下の罫線のかけらを「ーー」と読み、「日本」が「目本」「上を」になる → ブロックとして読み直したもの（psm 6）も残す（判定で使う）
-    if (/^EGB\d/.test(head.model)) { head.country6 = (await ocrText(worker, crop('country', 3, 'country6'), 6)).t; if (BOX.country2) head.country26 = (await ocrText(worker, crop('country2', 3, 'country26'), 6)).t; }
+    // HRB大型・HG（横向きの様式）も同じ（2026-11-28：35045037 の「日本」を「ーー上邊本」と読み、仕向が EXP になった）
+    if (/^EGB\d/.test(head.model) || form === 'landscape') { head.country6 = (await ocrText(worker, crop('country', 3, 'country6'), 6)).t; if (BOX.country2) head.country26 = (await ocrText(worker, crop('country2', 3, 'country26'), 6)).t; }
     // 客先名：日本語の文字の間の空白は消し、英語の単語の間の空白は1つ残す（Amada (India) Pvt. Ltd. など）
     const nameText = r => String(r.raw || '').normalize('NFKC').replace(/\s+/g, ' ').trim().replace(/ (?![!-~])|(?<![!-~]) /g, '');
     head.contract = nameText(await ocrText(worker, crop('contract', 3), 7));
@@ -4362,7 +4368,7 @@ var spFiles = [], spMachine = '';
       if (/NEWAGRIP-?S|油圧AGRIP-?S/.test(t)) m.add('AGRIP-S');
       // 大型：Y4軸は「ヘビーバックゲージY4軸自動」の行の ● で判断（本体の標準の行「…Y4軸選択時は「無」を選択」は見ない。2026-10-16 ユーザー確認）
       if (/ヘビーバックゲージY4|Y4軸自動/.test(t) && !/本体|選択時/.test(t)) m.add('ﾍﾋﾞｰﾊﾞｯｸｹﾞｰｼﾞY4軸');
-      if (/LEDライト/.test(t) && /後方/.test(t)) m.add('後方LED');
+      if ((/LEDライト/.test(t) && /後方/.test(t)) || (/^.{0,2}LED/.test(t) && /後|\(4|のみ|のあ/.test(t) && !/前/.test(t))) m.add('後方LED'); // 大型の様式によって「LEDライト（後方）」「LED照明（後のみ）」（2026-11-28：HRBC3504 は「LED(45のあ)」と読んだ）
       if (/LED.{0,3}[照昭妥属]?明/.test(t) && !/標準/.test(t)) m.add('LED照明'); // 「LED有属明有」（10301115）など
       // ﾜｰｸｾﾝｻはオプションの「ヘビーワークセンサー突き当て」の ● で判断。特殊仕様の中の「ワークセンサツキアテ」（①〜⑧の行。番号を読み落とすことがある）は特殊仕様の「1」で足りる
       if (/ワークセンサ/.test(t) && !sp && /ヘ.?ビ|突/.test(t) && !/ツキアテ|切替|特殊/.test(t)) m.add('ﾜｰｸｾﾝｻ');
@@ -4373,7 +4379,7 @@ var spFiles = [], spMachine = '';
     return m;
   }
   // 備考に「有り」と書いてあるのに ● が無い OP（ｱﾝﾏｯﾁ有）
-  const NOTE_KEYS = [[/Lシフト/, 'Lｼﾌﾄ'], [/オートクラウニング|自動クラウニング/, '自動ｸﾗｳﾆﾝｸﾞ'], [/2人操作フット|二人フット/, '二人ﾌｯﾄ'], [/制御ASSY|セイギョツイカ/, '制御ASSY(IO)'],
+  const NOTE_KEYS = [[/Lシフト/, 'Lｼﾌﾄ'], [/オートクラウニング|自動クラウニング/, '自動ｸﾗｳﾆﾝｸﾞ'], [/2人操作フット|二人フット|[2二]人.{0,3}[フブ]ット[ペベ]ダル/, '二人ﾌｯﾄ'], [/制御ASSY|セイギョツイカ/, '制御ASSY(IO)'],
     [/AGRIP-?A/, 'AGRIP-A'], [/追従装置/, '追従装置SF1224'], [/角度センサ/, 'BI-S'], [/ロボットI\/?F/, 'ﾛﾎﾞｯﾄI/F']];
   function mismatch(notes, m) {
     const t = N(notes), out = [];
@@ -4398,6 +4404,9 @@ var spFiles = [], spMachine = '';
     const kind = srb ? (t >= 220 ? 'SRB中型' : 'SRB小型') : t >= 350 ? 'HRB大型' : t === 220 ? 'HRB中型' : 'HRB小型';
     // 国名が読めないときは、客先名（納入先・契約先）から探す（アプリの countryOf）
     let cn = country(h.country);
+    // ブロックとして読み直した国名（横向きの様式。2026-11-28）：国名がそのまま入っているときだけ使う。
+    // 似た字の国に寄せる country2 より先に見る（35045035 で別の欄の「占癌計トル」をトルコにしていた）
+    if (!COUNTRIES.includes(cn)) { const st = raw => { const t = N(raw); return COUNTRIES.slice().sort((a, b) => b.length - a.length).find(c => t.includes(c)) || ''; }; cn = st(h.country6) || st(h.country26) || cn; }
     if (!COUNTRIES.includes(cn) && h.country2 && COUNTRIES.includes(country(h.country2))) cn = country(h.country2); // 海外向けの HG の様式は国名が「仕向仕様」の下（2026-10-24）
     if (!COUNTRIES.includes(cn) && h.countryW && COUNTRIES.includes(country(h.countryW))) cn = country(h.countryW); // 国名の字だけで読み直した結果（2026-10-27）
     if (!COUNTRIES.includes(cn) && opts.countryOf) cn = opts.countryOf(h.dest || '') || opts.countryOf(h.contract || '') || cn;
@@ -4421,7 +4430,7 @@ var spFiles = [], spMachine = '';
     }
     if (large) {
       f[8] = !m.has('AS-01');
-      f[29] = m.has('ﾍﾋﾞｰﾊﾞｯｸｹﾞｰｼﾞY4軸'); f[30] = m.has('BI-L1'); f[31] = m.has('BI-L2'); f[32] = m.has('後方LED'); f[33] = m.has('AS-01');
+      f[29] = m.has('ﾍﾋﾞｰﾊﾞｯｸｹﾞｰｼﾞY4軸'); f[30] = m.has('BI-L1') || m.has('BI-S1'); f[31] = m.has('BI-L2') || m.has('BI-S2'); /* 大型の角度センサーは Bi-L だけ（「Bi-LⅡ」を「Bi十昌」と読むと Bi-S に見える。2026-11-28 HRBC3504） */ f[32] = m.has('後方LED'); f[33] = m.has('AS-01');
       f[34] = ag || m.has('AGRIP-S'); f[35] = m.has('ﾛﾎﾞｯﾄI/F') || m.has('ﾀﾞｲﾘﾌﾄI/F'); f[36] = m.has('ﾜｰｸｾﾝｻ');
       f[37] = !m.has('QF1'); f[38] = m.has('QF1'); f[39] = m.has('制御ASSY(IO)'); f[40] = m.has('二人ﾌｯﾄ'); f[41] = atc;
     }
