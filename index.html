@@ -925,7 +925,7 @@ html[data-theme="black"] .sp-opt.spare{background:transparent;color:#7D868F}
 
 <tr><td>OP の列</td><td>OP一覧の項目ごとに、実装なら「1」。1〜3行目が見出し（OP の区分・OP名）</td></tr>
 <tr><td>備考欄</td><td>備考に「有り」と書いてあるのに ● が無いとき「ｱﾝﾏｯﾁ有」、追従装置 SF1584 に ● があるとき</td></tr></table>
-<div class="tip">2枚目のシート「<b>読み取りの記録</b>」に、ページごとの結果（帳票に出した／読まない とその理由、読み取った ● の行の文字）が残ります。国名・OP は文字の読み取りなので、読み違いが無いか確かめてください。<b>客先名は帳票に出しません</b>（2026-10-27〜。PDF の字のつぶれで読み違いが多いため）。国名が一覧の国に当たらないときや、● の行が読めないときは、欄を広げたり大きくしたりして<b>もう1回読みます</b>。Excel の確定仕様書はまだ読めません（PDF だけ）。</div>
+<div class="tip">2枚目のシート「<b>読み取りの記録</b>」に、ページごとの結果（帳票に出した／読まない とその理由、読み取った ● の行の文字）が残ります。国名・OP は文字の読み取りなので、読み違いが無いか確かめてください。<b>客先名は帳票に出しません</b>（2026-10-27〜。PDF の字のつぶれで読み違いが多いため）。国名が一覧の国に当たらないときや、● の行が読めないときは、欄を広げたり大きくしたりして<b>もう1回読みます</b>。<b>見つけた ● は必ず読みます</b>：表の線がずれていて ● の行が表の行として見つからないときも、● の位置から行を作って読みます。そのときは保存画面に<b>黄色の注意</b>（シリアル番号つき）が出て、「読み取りの記録」にも残るので、確定仕様書と見比べてください。Excel の確定仕様書はまだ読めません（PDF だけ）。</div>
 <h4>HG の読み解き</h4>
 <p>HG の確定仕様書は「<b>【ベンディング 先行配布】組付仕様書(小型)</b>」「<b>組付仕様書(中型)</b>」の PDF に入っています（横向きの様式）。PDF をそのまま取り込み、機種「HG」を選んで「読み解き開始」を押すと、<b>機種名が HG のページだけ</b>を読みます（HRB・EGB・一覧表などのページは飛ばします）。読み取り・保存・読み解き済みの PDF は HRB・SRB と同じです。ファイル名は「<b>HG 確定仕様書読み解き 2026年12月</b>」のようになります。</p>
 <table class="mt"><tr><th>項目</th><th>きまり</th></tr>
@@ -3643,8 +3643,10 @@ var spFiles = [], spMachine = '';
     return out;
   }
   // 表の行：組の中の横線で区切る（左端が「改訂」の線より左から始まり、項目の列の先まで届く線）
+  // 表の下の外枠は太く、線の中心が縦線の下端より少し下になることがある（2027年2月 10395110：縦線の下端 2433、外枠 2437 で、
+  // 一番下の「制御ASSY（IO）」の行が行にならず ● を見落とした。2026-12-18）ので、下は 10px まで見る
   function rows(img, lines, g) {
-    const hs = lines.H.filter(h => h.x0 <= g.kx0 + 4 && h.x1 >= g.lx + 20 && h.y >= g.y0 - 3 && h.y <= g.y1 + 3).sort((a, b) => a.y - b.y);
+    const hs = lines.H.filter(h => h.x0 <= g.kx0 + 4 && h.x1 >= g.lx + 20 && h.y >= g.y0 - 3 && h.y <= g.y1 + 10).sort((a, b) => a.y - b.y);
     const dots = dotsInColumn(img, g), out = [];
     for (let i = 0; i + 1 < hs.length; i++) {
       const y0 = hs[i].y, y1 = hs[i + 1].y; if (y1 - y0 < 8) continue;
@@ -3654,7 +3656,20 @@ var spFiles = [], spMachine = '';
       for (const v of lines.V) if (v.x > g.lx + 60 && v.x < right && v.y0 <= y0 + 3 && v.y1 >= y1 - 3 && v.y1 - v.y0 > (g.y1 - g.y0) * 0.3) right = v.x;
       out.push({ y0, y1, dot: dots.some(d => d > y0 + 1 && d < y1 - 1), lx0: g.lx + 2, lx1: right - 2 });
     }
-    return out;
+    // 見つけた ● がどの行にも入らなかったら、黙って捨てずにその ● の行を作って必ず読む（2026-12-18 ユーザー指示「認識していたなら次から無いよう」）。
+    // 行の上下は、● の上と下でいちばん近い横線（項目の列にかかる線）。見つからなければ、ふつうの行の高さで ● の上下に取る
+    const hRows = out.map(r => r.y1 - r.y0).sort((a, b) => a - b), rh = hRows.length ? hRows[hRows.length >> 1] : 26;
+    const cross = lines.H.filter(h => h.x0 <= g.lx + 4 && h.x1 >= g.lx + 20).map(h => h.y);
+    for (const d of dots) {
+      if (d < g.y0 + rh || out.some(r => d > r.y0 + 1 && d < r.y1 - 1)) continue; // 一番上は見出しの行（改訂・確定・販売）
+      const up = cross.filter(y => y < d - 3 && y > d - rh * 1.8), dn = cross.filter(y => y > d + 3 && y < d + rh * 1.8);
+      const y0 = up.length ? Math.max(...up) : d - rh / 2, y1 = dn.length ? Math.min(...dn) : d + rh / 2;
+      const near = out.slice().sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - d) - Math.abs((b.y0 + b.y1) / 2 - d))[0]; // 右端はいちばん近い行に合わせる
+      let right = near ? near.lx1 + 2 : g.lx + 600;
+      for (const v of lines.V) if (v.x > g.lx + 60 && v.x < right && v.y0 <= y0 + 3 && v.y1 >= y1 - 3 && v.y1 - v.y0 > (g.y1 - g.y0) * 0.3) right = v.x;
+      out.push({ y0, y1, dot: true, rescued: true, lx0: g.lx + 2, lx1: right - 2 });
+    }
+    return out.sort((a, b) => a.y0 - b.y0);
   }
   // 罫線を消したセルの画像（OCR 用）。scale 倍に拡大
   // セルの切り出し（OCR 用）：拡大し、セルの中の縦の区切り線（高さの大半が黒い列）を白く消す
@@ -3839,6 +3854,8 @@ var spFiles = [], spMachine = '';
     // ●の行の項目名
     const dots = [], dotRows = [];
     for (const g of groups) for (const r of R.rows(img, lines, g)) if (r.dot) dotRows.push(r);
+    // 表の線がずれていて、● の位置から行を作った数（読み取りの記録に残す。2026-12-18）
+    const rescued = dotRows.filter(r => r.rescued).length;
     // 確定仕様書の ● は多くても40ほど。それより多いのは様式の違うページ（読むと時間がかかりすぎる）
     if (dotRows.length > 80) return { skip: `確定仕様書の様式ではない（●が${dotRows.length}個）`, head, form };
     // オプション名の欄の右端：欄の区切り線は行の上端から下端までつながっている（文字の縦線は上下に余白がある）ので、ほぼ全部が黒い縦の列を区切り線とみなす
@@ -3950,7 +3967,7 @@ var spFiles = [], spMachine = '';
       model: box('model'), // 機種名の欄（EGB の AE の機械は機種名の「AE」の部分をマーキング。2026-11-20）
       noteLines, // 備考・製造指示追記情報の1行ずつの位置と文字（EGB：備考に OP の記載があって ● が無いとき、その行をマーキング。2026-11-20）
     };
-    return { head, dots, notes, rotated: cv !== cv0, form, geom, canvas: opts.keepCanvas ? cv : undefined };
+    return { head, dots, notes, rescued, rotated: cv !== cv0, form, geom, canvas: opts.keepCanvas ? cv : undefined };
   }
   G.SpPage = { readPage, rotate };
 })(window);
@@ -4526,7 +4543,7 @@ async function spRunSpec(files, K){
   const pdfs = files.filter(f => f.kind === 'pdf'), xls = files.filter(f => f.kind !== 'pdf');
   if (!pdfs.length) { showErr('読み解きを開始できません', [{ cause: 'PDF の確定仕様書がありません', fix: `${K.label} の読み解きは、今は PDF だけに対応しています（Excel の確定仕様書はまだ読めません）` }]); return; }
   spCancel = false;
-  const rows = [], log = [], seen = new Map(), notes = [], marked = []; // marked：読み解き済みの PDF（取り込んだ PDF ごと）
+  const rows = [], log = [], seen = new Map(), notes = [], marked = [], rescuedPages = []; // marked：読み解き済みの PDF（取り込んだ PDF ごと）
   const t0 = Date.now();
   try {
     spProg('読み取りの準備をしています', '最初の1回だけ、少し時間がかかります', 0);
@@ -4592,6 +4609,8 @@ async function spRunSpec(files, K){
         if (row.skip) { L.result = '読まない'; L.memo = row.skip; }
         else if (seen.has(row.ser)) { L.result = '重なり'; L.memo = `同じシリアルが ${seen.get(row.ser)} にもあるため、先のページを使いました`; }
         else { seen.set(row.ser, `${d.f.name} の ${n}ページ`); row.cust = hankakuName(row.cust); rows.push(row); L.result = '帳票に出した'; L.memo = row.biko || ''; use = true; used++; }
+        // 表の線がずれていて ● の位置から行を作って読んだページ（2026-12-18）：記録に残し、保存画面でも知らせる
+        if (p.rescued && !row.skip) { L.memo = (L.memo ? L.memo + '／' : '') + `表の線がずれていた ● の行を ${p.rescued} 行、● の位置から読みました`; rescuedPages.push(row.ser || h.ser || `${d.f.name} の ${n}ページ`); }
         log.push(L);
         // 重なりのページは印を付けない（めったに無いので、そのときだけ読み直して印の無いページにする）
         pages.push(drawn && !use ? await SpMark.page(await render(d, n)) : jpg);
@@ -4618,6 +4637,7 @@ async function spRunSpec(files, K){
   const why = {}; skipped.forEach(l => { const k = l.memo.replace(/（.*$/, '').replace(/^.+ 以外（.*$|^.+ 以外$/, `${K.label} 以外の機種`); why[k] = (why[k] || 0) + 1; });
   if (skipped.length) notes.push(['info', `読まなかったページ ${skipped.length}：` + Object.entries(why).map(([k, n]) => `${k} ${n}`).join('、')]);
   if (dup.length) notes.push(['info', `同じシリアルのページが ${dup.length} あり、先のページを使いました`]);
+  if (rescuedPages.length) notes.push(['warn', `表の線がずれていて、● の位置から行を作って読んだページがあります（${rescuedPages.join('・')}）。念のため確定仕様書と見比べてください`]);
   if (xls.length) notes.push(['warn', `Excel の確定仕様書（${xls.map(f => f.name).join('、')}）は、まだ読めないため使っていません`]);
   const am = rows.filter(r => r.biko).length;
   if (am) notes.push(['warn', `備考欄に記載のある行が ${am} 件あります（${K.bikoWord || 'ｱﾝﾏｯﾁ有など'}）。確定仕様書と見比べてください`]);

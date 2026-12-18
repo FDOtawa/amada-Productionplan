@@ -145,6 +145,8 @@
     // ●の行の項目名
     const dots = [], dotRows = [];
     for (const g of groups) for (const r of R.rows(img, lines, g)) if (r.dot) dotRows.push(r);
+    // 表の線がずれていて、● の位置から行を作った数（読み取りの記録に残す。2026-12-18）
+    const rescued = dotRows.filter(r => r.rescued).length;
     // 確定仕様書の ● は多くても40ほど。それより多いのは様式の違うページ（読むと時間がかかりすぎる）
     if (dotRows.length > 80) return { skip: `確定仕様書の様式ではない（●が${dotRows.length}個）`, head, form };
     // オプション名の欄の右端：欄の区切り線は行の上端から下端までつながっている（文字の縦線は上下に余白がある）ので、ほぼ全部が黒い縦の列を区切り線とみなす
@@ -256,7 +258,7 @@
       model: box('model'), // 機種名の欄（EGB の AE の機械は機種名の「AE」の部分をマーキング。2026-11-20）
       noteLines, // 備考・製造指示追記情報の1行ずつの位置と文字（EGB：備考に OP の記載があって ● が無いとき、その行をマーキング。2026-11-20）
     };
-    return { head, dots, notes, rotated: cv !== cv0, form, geom, canvas: opts.keepCanvas ? cv : undefined };
+    return { head, dots, notes, rescued, rotated: cv !== cv0, form, geom, canvas: opts.keepCanvas ? cv : undefined };
   }
   G.SpPage = { readPage, rotate };
 })(window);

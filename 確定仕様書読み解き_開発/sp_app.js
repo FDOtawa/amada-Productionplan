@@ -124,7 +124,7 @@ async function spRunSpec(files, K){
   const pdfs = files.filter(f => f.kind === 'pdf'), xls = files.filter(f => f.kind !== 'pdf');
   if (!pdfs.length) { showErr('読み解きを開始できません', [{ cause: 'PDF の確定仕様書がありません', fix: `${K.label} の読み解きは、今は PDF だけに対応しています（Excel の確定仕様書はまだ読めません）` }]); return; }
   spCancel = false;
-  const rows = [], log = [], seen = new Map(), notes = [], marked = []; // marked：読み解き済みの PDF（取り込んだ PDF ごと）
+  const rows = [], log = [], seen = new Map(), notes = [], marked = [], rescuedPages = []; // marked：読み解き済みの PDF（取り込んだ PDF ごと）
   const t0 = Date.now();
   try {
     spProg('読み取りの準備をしています', '最初の1回だけ、少し時間がかかります', 0);
@@ -190,6 +190,8 @@ async function spRunSpec(files, K){
         if (row.skip) { L.result = '読まない'; L.memo = row.skip; }
         else if (seen.has(row.ser)) { L.result = '重なり'; L.memo = `同じシリアルが ${seen.get(row.ser)} にもあるため、先のページを使いました`; }
         else { seen.set(row.ser, `${d.f.name} の ${n}ページ`); row.cust = hankakuName(row.cust); rows.push(row); L.result = '帳票に出した'; L.memo = row.biko || ''; use = true; used++; }
+        // 表の線がずれていて ● の位置から行を作って読んだページ（2026-12-18）：記録に残し、保存画面でも知らせる
+        if (p.rescued && !row.skip) { L.memo = (L.memo ? L.memo + '／' : '') + `表の線がずれていた ● の行を ${p.rescued} 行、● の位置から読みました`; rescuedPages.push(row.ser || h.ser || `${d.f.name} の ${n}ページ`); }
         log.push(L);
         // 重なりのページは印を付けない（めったに無いので、そのときだけ読み直して印の無いページにする）
         pages.push(drawn && !use ? await SpMark.page(await render(d, n)) : jpg);
@@ -216,6 +218,7 @@ async function spRunSpec(files, K){
   const why = {}; skipped.forEach(l => { const k = l.memo.replace(/（.*$/, '').replace(/^.+ 以外（.*$|^.+ 以外$/, `${K.label} 以外の機種`); why[k] = (why[k] || 0) + 1; });
   if (skipped.length) notes.push(['info', `読まなかったページ ${skipped.length}：` + Object.entries(why).map(([k, n]) => `${k} ${n}`).join('、')]);
   if (dup.length) notes.push(['info', `同じシリアルのページが ${dup.length} あり、先のページを使いました`]);
+  if (rescuedPages.length) notes.push(['warn', `表の線がずれていて、● の位置から行を作って読んだページがあります（${rescuedPages.join('・')}）。念のため確定仕様書と見比べてください`]);
   if (xls.length) notes.push(['warn', `Excel の確定仕様書（${xls.map(f => f.name).join('、')}）は、まだ読めないため使っていません`]);
   const am = rows.filter(r => r.biko).length;
   if (am) notes.push(['warn', `備考欄に記載のある行が ${am} 件あります（${K.bikoWord || 'ｱﾝﾏｯﾁ有など'}）。確定仕様書と見比べてください`]);

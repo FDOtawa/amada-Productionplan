@@ -113,8 +113,10 @@
     return out;
   }
   // 表の行：組の中の横線で区切る（左端が「改訂」の線より左から始まり、項目の列の先まで届く線）
+  // 表の下の外枠は太く、線の中心が縦線の下端より少し下になることがある（2027年2月 10395110：縦線の下端 2433、外枠 2437 で、
+  // 一番下の「制御ASSY（IO）」の行が行にならず ● を見落とした。2026-12-18）ので、下は 10px まで見る
   function rows(img, lines, g) {
-    const hs = lines.H.filter(h => h.x0 <= g.kx0 + 4 && h.x1 >= g.lx + 20 && h.y >= g.y0 - 3 && h.y <= g.y1 + 3).sort((a, b) => a.y - b.y);
+    const hs = lines.H.filter(h => h.x0 <= g.kx0 + 4 && h.x1 >= g.lx + 20 && h.y >= g.y0 - 3 && h.y <= g.y1 + 10).sort((a, b) => a.y - b.y);
     const dots = dotsInColumn(img, g), out = [];
     for (let i = 0; i + 1 < hs.length; i++) {
       const y0 = hs[i].y, y1 = hs[i + 1].y; if (y1 - y0 < 8) continue;
@@ -124,7 +126,20 @@
       for (const v of lines.V) if (v.x > g.lx + 60 && v.x < right && v.y0 <= y0 + 3 && v.y1 >= y1 - 3 && v.y1 - v.y0 > (g.y1 - g.y0) * 0.3) right = v.x;
       out.push({ y0, y1, dot: dots.some(d => d > y0 + 1 && d < y1 - 1), lx0: g.lx + 2, lx1: right - 2 });
     }
-    return out;
+    // 見つけた ● がどの行にも入らなかったら、黙って捨てずにその ● の行を作って必ず読む（2026-12-18 ユーザー指示「認識していたなら次から無いよう」）。
+    // 行の上下は、● の上と下でいちばん近い横線（項目の列にかかる線）。見つからなければ、ふつうの行の高さで ● の上下に取る
+    const hRows = out.map(r => r.y1 - r.y0).sort((a, b) => a - b), rh = hRows.length ? hRows[hRows.length >> 1] : 26;
+    const cross = lines.H.filter(h => h.x0 <= g.lx + 4 && h.x1 >= g.lx + 20).map(h => h.y);
+    for (const d of dots) {
+      if (d < g.y0 + rh || out.some(r => d > r.y0 + 1 && d < r.y1 - 1)) continue; // 一番上は見出しの行（改訂・確定・販売）
+      const up = cross.filter(y => y < d - 3 && y > d - rh * 1.8), dn = cross.filter(y => y > d + 3 && y < d + rh * 1.8);
+      const y0 = up.length ? Math.max(...up) : d - rh / 2, y1 = dn.length ? Math.min(...dn) : d + rh / 2;
+      const near = out.slice().sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - d) - Math.abs((b.y0 + b.y1) / 2 - d))[0]; // 右端はいちばん近い行に合わせる
+      let right = near ? near.lx1 + 2 : g.lx + 600;
+      for (const v of lines.V) if (v.x > g.lx + 60 && v.x < right && v.y0 <= y0 + 3 && v.y1 >= y1 - 3 && v.y1 - v.y0 > (g.y1 - g.y0) * 0.3) right = v.x;
+      out.push({ y0, y1, dot: true, rescued: true, lx0: g.lx + 2, lx1: right - 2 });
+    }
+    return out.sort((a, b) => a.y0 - b.y0);
   }
   // 罫線を消したセルの画像（OCR 用）。scale 倍に拡大
   // セルの切り出し（OCR 用）：拡大し、セルの中の縦の区切り線（高さの大半が黒い列）を白く消す
