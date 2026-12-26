@@ -923,7 +923,7 @@ html[data-theme="black"] .sp-opt.spare{background:transparent;color:#7D868F}
 <tr><td>ｱﾏﾀﾞ生産月・機種名・ｼﾘｱﾙ</td><td>生産年月・機種名＋仕向（AAI 向けのときは後ろに AAI）・SER №</td></tr>
 <tr><td>仕向・国名</td><td>国名が日本なら DMS、ほかは EXP（SRB で欧州の国は CE）</td></tr>
 
-<tr><td>OP の列</td><td>OP一覧の項目ごとに、実装なら「1」。1〜3行目が見出し（OP の区分・OP名）</td></tr>
+<tr><td>OP の列</td><td>OP一覧の項目ごとに、実装なら「1」。1〜3行目が見出し（OP の区分・OP名）。ﾗｲﾄｶｰﾃﾝ・ATC装置は、機種名に「ATC」があるときに「1」。<b>「HRBC1003AT」のように C が無い書き方も ATC の機械</b>として扱います（帳票の機種名は仕様書のまま）</td></tr>
 <tr><td>備考欄</td><td>備考に「有り」と書いてあるのに ● が無いとき「ｱﾝﾏｯﾁ有」、追従装置 SF1584 に ● があるとき</td></tr></table>
 <div class="tip">2枚目のシート「<b>読み取りの記録</b>」に、ページごとの結果（帳票に出した／読まない とその理由、読み取った ● の行の文字）が残ります。国名・OP は文字の読み取りなので、読み違いが無いか確かめてください。<b>客先名は帳票に出しません</b>（2026-10-27〜。PDF の字のつぶれで読み違いが多いため）。国名が一覧の国に当たらないときや、● の行が読めないときは、欄を広げたり大きくしたりして<b>もう1回読みます</b>。<b>見つけた ● は必ず読みます</b>：表の線がずれていて ● の行が表の行として見つからないときも、● の位置から行を作って読みます。そのときは保存画面に<b>黄色の注意</b>（シリアル番号つき）が出て、「読み取りの記録」にも残るので、確定仕様書と見比べてください。Excel の確定仕様書はまだ読めません（PDF だけ）。</div>
 <h4>HG の読み解き</h4>
@@ -4147,7 +4147,7 @@ var spFiles = [], spMachine = '';
     const shimuke = cn === '日本' ? 'DMS' : (srb && EU.has(cn)) ? 'CE' : 'EXP';
     const aai = aaiSer || N(cust) === 'AAI';
     const name = `${model} ${shimuke}` + (aai ? ' AAI' : '');
-    const m = marks(p.dots || []), atc = /ATC/.test(model), small = kind === 'HRB小型', mid = kind === 'HRB中型', large = kind === 'HRB大型';
+    const m = marks(p.dots || []), atc = /ATC|\dAT(?![A-Z])/.test(model), /* 「HRBC1003AT」（C の無い書き方）も ATC（2026-12-26 ユーザー回答。10395115） */ small = kind === 'HRB小型', mid = kind === 'HRB中型', large = kind === 'HRB大型';
     const f = {};
     const ag = m.has('AGRIP-A');
     if (small || mid) {

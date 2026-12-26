@@ -110,7 +110,7 @@
     const shimuke = cn === '日本' ? 'DMS' : (srb && EU.has(cn)) ? 'CE' : 'EXP';
     const aai = aaiSer || N(cust) === 'AAI';
     const name = `${model} ${shimuke}` + (aai ? ' AAI' : '');
-    const m = marks(p.dots || []), atc = /ATC/.test(model), small = kind === 'HRB小型', mid = kind === 'HRB中型', large = kind === 'HRB大型';
+    const m = marks(p.dots || []), atc = /ATC|\dAT(?![A-Z])/.test(model), /* 「HRBC1003AT」（C の無い書き方）も ATC（2026-12-26 ユーザー回答。10395115） */ small = kind === 'HRB小型', mid = kind === 'HRB中型', large = kind === 'HRB大型';
     const f = {};
     const ag = m.has('AGRIP-A');
     if (small || mid) {
