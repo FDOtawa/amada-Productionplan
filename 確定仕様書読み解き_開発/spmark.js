@@ -35,7 +35,14 @@
     if (pl.model && geom.model) {
       const [x0, y0, x1, y1] = geom.model.map(Math.round), d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data, W = x1 - x0, H = y1 - y0;
       // 文字のある列のかたまり（間が字の高さの0.6倍より狭いものはつなぐ）のうち、いちばん左のものを機種名の文字とみなす（欄の右の罫線のかけらなどを外す）
-      const ink = []; for (let x = 0; x < W; x++) { let n = 0; for (let y = 0; y < H; y++) { const k = (y * W + x) * 4; if (d[k] + d[k + 1] + d[k + 2] < 300) n++; } ink.push(n > 0 && n < H * 0.8); }
+      // 欄の上下の罫線（横に長い黒）は数えない（2026-12-26：罫線まで文字とみなし、「AE」の右の何も無い所を塗っていた）
+      const cnt = new Array(W).fill(0);
+      for (let y = 0; y < H; y++) for (let x = 0, st = -1; x <= W; x++) {
+        const k = (y * W + x) * 4, on = x < W && d[k] + d[k + 1] + d[k + 2] < 300;
+        if (on && st < 0) st = x;
+        if (!on && st >= 0) { if (x - st < H) for (let i = st; i < x; i++) cnt[i]++; st = -1; }
+      }
+      const ink = cnt.map(n => n > 1 && n < H * 0.8);
       const runs = []; for (let x = 0; x < W; x++) if (ink[x]) { const q = runs[runs.length - 1]; if (q && x - q[1] < H * 0.6) q[1] = x; else runs.push([x, x]); }
       const big = runs.filter(q => q[1] - q[0] > H * 0.8), [l, r] = big.length ? big[0] : [-1, -1];
       const txt = String(pl.modelText || '').replace(/\s+/g, ''), k = txt.lastIndexOf(pl.model);
@@ -45,18 +52,26 @@
     if (!pl.cond.length) return;
     // 赤字（2026-10-24 ユーザー指示）：「別紙仕様書」のある表の最後の項目から1行あけて、1行に1つずつ。
     // 文字は2行分くらいの大きさ（マス目には合わせない）。黄色の蛍光ペンも塗る
-    const fs = Math.round(hh * 1.5), lh = hh * 2, s0 = geom.slots[0];
-    g.font = `bold ${fs}px "BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif`; g.textBaseline = 'middle';
-    // 書く場所：「別紙仕様書」のある表に入りきればそこ。無い・入りきらないときは、最後の項目のあとに入りきる表（左から順）。どれにも入りきらなければ空きのいちばん大きい表
-    const fits = a => a && a.bottom - (a.y1 + hh) >= pl.cond.length * lh - 2;
-    const areas = (geom.areas || []).slice().sort((p, q) => p.x0 - q.x0);
-    let a = fits(geom.anchor) ? geom.anchor : areas.find(fits);
-    if (!a && geom.anchor) a = geom.anchor;
-    if (!a && areas.length) a = areas.slice().sort((p, q) => (q.bottom - q.y1) - (p.bottom - p.y1))[0];
-    const x = (a ? a.x0 : s0 ? s0.x0 : geom.left) + Math.round(hh * 0.3);
-    const top = a ? a.y1 + hh : (s0 ? s0.y0 : geom.bottom) + hh, bottom = a && a.bottom - top >= lh ? a.bottom : cv.height - 4;
-    // 下に入りきらないときは落とさず、右の列に続ける
-    const per = Math.max(1, Math.floor((bottom - top) / lh)), colW = Math.max(...pl.cond.map(t => g.measureText(t).width)) + hh * 1.5;
+    // 書く場所（2026-12-26 ユーザー指示「スペースの見極め」）：①「別紙仕様書」の下の空き → ②右の表の空き → ③左の表の空き。印刷のある所（「提出書類」など）には重ねない。
+    // 入りきらないときは、同じ場所で 1行あけるのをやめる → 右の列に続ける → 文字を小さくする、の順に試してから、次の場所へ移る
+    const s0 = geom.slots[0], n = pl.cond.length, areas = (geom.areas || []).slice().sort((p, q) => q.x0 - p.x0);
+    const order = [geom.anchor, ...areas.filter(a => a !== geom.anchor)].filter(Boolean);
+    const FONT = f => `bold ${f}px "BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif`;
+    const layout = (a, k, gap) => {
+      const lh = hh * 2 * k, fs = Math.round(hh * 1.5 * k); g.font = FONT(fs);
+      const x = a.x0 + Math.round(hh * 0.3), top = a.y1 + hh * gap, colW = Math.max(...pl.cond.map(t => g.measureText(t).width)) + hh * 1.5;
+      const per = Math.floor((a.bottom - top + 2) / lh), cols = Math.max(1, Math.floor((a.x1 - x + hh) / colW));
+      return per >= 1 && x + colW - hh * 1.5 <= a.x1 + 2 && per * cols >= n ? { x, top, lh, fs, per, colW } : null;
+    };
+    let L = null;
+    for (const a of order) { for (const k of [1, 0.8, 0.65, 0.5]) { L = layout(a, k, 1) || layout(a, k, 0.1); if (L) break; } if (L) break; }
+    if (!L) { // どの表にも空きが無い：オプションの表の下の欄外
+      const lh = hh * 2, fs = Math.round(hh * 1.5), top = (s0 ? s0.y0 : geom.bottom) + hh; g.font = FONT(fs);
+      L = { x: (s0 ? s0.x0 : geom.left) + Math.round(hh * 0.3), top, lh, fs, per: Math.max(1, Math.floor((cv.height - 4 - top) / lh)), colW: Math.max(...pl.cond.map(t => g.measureText(t).width)) + hh * 1.5 };
+      geom.noSpace = true;
+    }
+    const { x, top, lh, per, colW } = L; g.font = FONT(L.fs); g.textBaseline = 'middle';
+    geom.placed = { x, top, bottom: top + Math.min(per, n) * lh, x1: x + Math.ceil(n / per) * colW - hh * 1.5, scale: lh / (hh * 2) }; // 確認用
     pl.cond.forEach((t, j) => {
       const xx = x + Math.floor(j / per) * colW, y0 = top + (j % per) * lh, y1 = y0 + lh;
       const w = g.measureText(t).width, pad = Math.round(hh * 0.15);

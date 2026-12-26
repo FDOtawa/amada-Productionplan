@@ -99,6 +99,49 @@
       if (r === undefined) return 'tok';
       const [, y0, , y1] = box('tok'); return [l, y0, r, y1];
     };
+    // シリアルの欄：赤い画素を白にし、罫線（横・縦に長い黒）と字の大きさでないかたまりを外して、字だけを切り出す。大きさを変えて3回読み、多い方を使う
+    const serialCanvas = sc => {
+      const [bx0, by0, bx1, by1] = box('ser'), hh = by1 - by0, x0 = Math.max(0, Math.round(bx0)), x1 = Math.min(cv.width, Math.round(bx1)), y0 = Math.max(0, Math.round(by0 - hh * 0.45)), y1 = Math.min(cv.height, Math.round(by1 + hh * 0.45)), W = x1 - x0, H = y1 - y0;
+      if (W < 20 || H < 10) return null;
+      const d = cv.getContext('2d').getImageData(x0, y0, W, H), p = d.data, m = new Uint8Array(W * H);
+      for (let i = 0; i < m.length; i++) { const r = p[i * 4], g = p[i * 4 + 1], b = p[i * 4 + 2], l = r * 0.3 + g * 0.59 + b * 0.11, red = r - (g + b) / 2 > 45 && r > 115; if (red) p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = 255; else p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = l; m[i] = !red && l < 150 ? 1 : 0; }
+      for (let y = 0; y < H; y++) { let s = -1; for (let x = 0; x <= W; x++) { const on = x < W && m[y * W + x]; if (on && s < 0) s = x; if (!on && s >= 0) { if (x - s > hh * 1.2) for (let q = s; q < x; q++) m[y * W + q] = 0; s = -1; } } }
+      for (let x = 0; x < W; x++) { let s = -1; for (let y = 0; y <= H; y++) { const on = y < H && m[y * W + x]; if (on && s < 0) s = y; if (!on && s >= 0) { if (y - s > hh * 0.8) for (let q = s; q < y; q++) m[q * W + x] = 0; s = -1; } } }
+      const lab = new Int32Array(W * H), cs = []; // つながった黒のかたまり
+      for (let i = 0; i < m.length; i++) if (m[i] && !lab[i]) {
+        const c = { id: cs.length + 1, l: W, r: 0, t: H, b: 0, n: 0 }, st = [i]; lab[i] = c.id;
+        while (st.length) { const k = st.pop(), x = k % W, y = (k - x) / W; c.n++; if (x < c.l) c.l = x; if (x > c.r) c.r = x; if (y < c.t) c.t = y; if (y > c.b) c.b = y;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H && m[v * W + u] && !lab[v * W + u]) { lab[v * W + u] = c.id; st.push(v * W + u); } } }
+        cs.push(c);
+      }
+      const big = cs.filter(c => c.b - c.t + 1 > hh * 0.32 && c.b - c.t + 1 < hh * 0.8 && c.r - c.l < hh * 2.5 && c.r - c.l > 1);
+      if (!big.length) return null;
+      const mid = c => (c.t + c.b) / 2, my = big.map(mid).sort((a, b) => a - b)[big.length >> 1], keep = big.filter(c => Math.abs(mid(c) - my) < hh * 0.25);
+      const T = Math.min(...keep.map(c => c.t)), B = Math.max(...keep.map(c => c.b)), L = Math.min(...keep.map(c => c.l)), Rr = Math.max(...keep.map(c => c.r)), pad = Math.round(hh * 0.25);
+      const ok = new Set(cs.filter(c => c.t >= T - 2 && c.b <= B + 2 && c.l >= L && c.r <= Rr).map(c => c.id)), near = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (ok.has(lab[y * W + x])) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) near[v * W + u] = 1; }
+      for (let i = 0; i < near.length; i++) if (!near[i]) p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = 255;
+      const a = document.createElement('canvas'); a.width = W; a.height = H; a.getContext('2d').putImageData(d, 0, 0);
+      const w = Rr - L + 1, h = B - T + 1, c = document.createElement('canvas'); c.width = Math.round((w + pad * 2) * sc); c.height = Math.round((h + pad * 2) * sc);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(a, L, T, w, h, pad * sc, pad * sc, w * sc, h * sc);
+      return c;
+    };
+    // old：前からの読み方の結果、model：機種名。前の読み方と、大きさを変えた読み（最大3回）を合わせて選ぶ。
+    // シリアルの頭はトン数と合う（HRB・SRB・HG の数字8桁は機種名の頭2桁と同じ〔HRB5020→50…〕、KD の ARB・ARC は 1003→1・1303→3・2204→2・8025→8）ので、合うものを優先し、次に同じ読みの多いもの
+    // （2026-12-26：新しい読み方だけにすると、2027年2月の 50205229 を「30205229」と読んだ）
+    const serialOf = async (old, model) => {
+      const RE = /^(\d{8}|AR[A-Z]\d{5})$/, d2 = (String(model || '').match(/^(?:HRBC|HRB|SRB|HG)(\d\d)/) || [])[1], ar = { 10: '1', 13: '3', 22: '2', 80: '8' }[d2];
+      const fit = t => !d2 || (t[0] === 'A' ? !ar || t[3] === ar : t.startsWith(d2));
+      const cnt = new Map(), add = t => { cnt.set(t, (cnt.get(t) || 0) + 1); return fit(t) && cnt.get(t) > 1; };
+      if (RE.test(old)) add(old);
+      for (const sc of [2, 3, 1.5]) {
+        const c = serialCanvas(sc / Math.max(1, k1 / 1.5)); if (!c) break;
+        if (opts.debug) (opts.crops = opts.crops || {})['ser' + sc] = c.toDataURL();
+        const t = (await ocrText(worker, c, 7, AN)).t; if (opts.debug) (opts.serTries = opts.serTries || []).push(t);
+        if (RE.test(t) && add(t)) return t;
+      }
+      return [...cnt].sort((a, b) => fit(b[0]) - fit(a[0]) || b[1] - a[1]).map(x => x[0])[0] || '';
+    };
     const head = {};
     const AN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     { const r = await ocrText(worker, crop('ym'), 7); const m = r.t.match(/(20)?(\d\d)\D{0,2}(\d{1,2})月/); head.ym = m ? `20${m[2]}年${+m[3]}月` : ''; head.ymRaw = r.t; }
@@ -107,6 +150,9 @@
     { const r = await ocrText(worker, crop('model'), 7, AN + '-._'); const t = r.t.replace(/^[^A-Z]*?[I1LRHK]?RB(?=C?\d)/, 'HRB').replace(/^[^A-Z]*?[RNKB]G(?=\d{4})/, 'HG'), m = t.match(/(HRBC|HRB|SRB|HG|EGB)\d{3,4}[A-Z]*/); head.model = m ? m[0] : r.t; }
     // EGB の機種名の数字4桁を英字に読んだとき（「EGB401OE」＝0 を O。2026-11-26 2027年2月 41077247 を EGB 以外で飛ばしていた）は数字に直す
     head.model = String(head.model || '').replace(/^E[G6]B([0-9OoDIl]{4})(?=[A-Z]|$)/, (x, d) => 'EGB' + d.replace(/[OoD]/g, '0').replace(/[Il]/g, '1'));
+    // シリアルに赤い印（「社外秘 AMADA Internal Use Only」）が重なると、印の字と数字がつながって「縦線」に見え、罫線を消す処理で数字が欠けた
+    // （2026-12-26：2027年3月の HRB・KD で「22405204」→「222520」、「ARB20437」→「1」など）→ 赤い印を消した画像で読み、正しい形になればそちらを使う
+    { const s = await serialOf(head.ser, head.model); if (s) head.ser = s; }
     // EGB（2026-11-20）：1行として読むと機種名の後ろの「AE」を落とすことがある（「EGB1303AE」→「EGB1303」）ので、1語として読み直して長い方を使う。
     // シリアル（数字8桁）は英字に読むことがある（「60299223」→「0UZ9ZZ3」）ので、数字だけで読み直す
     if (/^E[G6]B\d/.test(head.model) || /^E[G6]B\d/.test(N(head.model))) {
@@ -193,24 +239,21 @@
     // 印を付けるための位置（2026-10-24 ユーザー指示：読み解き済みの PDF に、実装の行を黄色で塗り、条件で付けた OP を赤字で書く）
     // rows：● の行（dots と同じ順）のオプション名の欄（行の中の最初の区切り線まで）／slots：オプションの表の最終行のあとの空いた行
     // 行の記入の量：欄の区切り線（縦にほぼ全部が黒い列）は数えない（空いた行でも区切り線があると「記入あり」に見えていた。2026-10-24）
-    const inkOf = r => {
-      const x0 = Math.round(r.lx0 + 6 * k1), x1 = Math.round(Math.min(r.lx1, r.lx0 + 600 * k1) - 6 * k1), y0 = Math.round(r.y0 + 4), y1 = Math.round(r.y1 - 4), hgt = Math.max(1, y1 - y0);
-      let n = 0, t = 0;
-      for (let x = x0; x < x1; x++) { let c = 0; for (let y = y0; y < y1; y++) c += img.b[y * img.w + x]; if (c / hgt < 0.7) n += c; t += hgt; }
-      return t ? n / t : 0;
-    };
-    let lastUsed = -1; mr.forEach((r, i) => { if (inkOf(r) > 0.004) lastUsed = i; });
+    // 罫線のかけら（スキャンの傾き）も数えない（R.rowInk。2026-12-26）
+    const inkOf = r => R.rowInk(img, r.lx0 + 4 * k1, r.y0 + 3, Math.min(r.lx1, r.lx0 + 600 * k1) - 4 * k1, r.y1 - 2, 27 * k1, Math.round(20 * k1));
+    // 記入のある行：罫線を除いた黒が、幅 30px ほどの所に 36 画素より多く集まっている行（実測：空いた行は 34 以下、①〜⑤だけの行は 40〜108、文字のある行は 100 以上。k1=1.5 のとき）
+    const inked = r => inkOf(r) > 16 * k1 * k1;
+    let lastUsed = -1; mr.forEach((r, i) => { if (inked(r)) lastUsed = i; });
     // 赤字を書く起点（2026-10-24 ユーザー指示）：OP の記載の最後の項目「別紙仕様書」の行。表ごとに最後に記入のある行を読んで探す
     // （ATC の様式は「別紙仕様書」が右の表にある＝左の表の下に書くと枠の外にはみ出していた。見つからない様式はオプションの表の最終行のあと）
     // 赤字を書く場所の候補（areas）：列の組（表）ごとに、項目の最後の行と、その下の空きの下端。
     // 「別紙仕様書」のある表（anchor）では、「別紙仕様書」から下に続く項目（HG の海外向けはスペアパーツ）の最後のあとに書き、次に記入のある行（注意書きの囲みなど）の手前までを使う。
-    // 記入のある行：区切り線を除いた黒の量が 1% より多い行（文字が読めなくても項目とみなす。①〜⑤の空いた特殊仕様の行など）。
+    // 何も書かれていない表（国内のベーシック・Biモデルの右の表など）も候補に入れる（2026-12-26。前は候補から外れ、左の欄外や「提出書類」の上に書いていた）。
     // 時間短縮（2026-10-27 ユーザー指示「70枚で25分 → 3分ほどに」）：探すのは赤字を書くページだけ（locate を呼んだとき）。
     // 表ごとに下から1行ずつ順に読み（縦の様式は「別紙仕様書」が表の最後の行なので4行まで、横向きは後ろに項目が続くので16行まで）、見つかったらやめる。● の行は読み取りを使い回す
     const locate = async () => {
-      const inkLeft = r => R.dark(img, r.lx0 + 4 * k1, r.y0 + 4, r.lx0 + 60 * k1, r.y1 - 4); // 行の左端の黒さ：特殊仕様の①〜⑤のように文字が小さい行も項目として数える
-      const tbl = groups.map(g => { const rs = R.rows(img, lines, g), ink = rs.map(r => inkOf(r) > 0.01 || inkLeft(r) > 0.012);
-        return { g, rs, ink, cand: rs.map((r, i) => i).filter(i => ink[i]).reverse(), b: -1 }; }).filter(t => t.cand.length);
+      const tbl = groups.map(g => { const rs = R.rows(img, lines, g), ink = rs.map(inked);
+        return { g, rs, ink, cand: rs.map((r, i) => i).filter(i => ink[i]).reverse(), b: -1 }; }).filter(t => t.rs.length);
       const depth = opts.anchorDepth || (form === 'landscape' ? 16 : 4); // anchorDepth：確認用に深さを変える
       search: for (let k = 0; k < depth; k++) for (const t of tbl) {
         const i = t.cand[k]; if (i === undefined) continue;
@@ -218,12 +261,15 @@
         const r = t.rs[i], s = dotText.has(rowKey(r)) ? dotText.get(rowKey(r)) : form === 'landscape' ? (await ocrText(worker, nameCanvas(r, 3), 7)).t
           : (await ocrText(worker, R.cellCanvas(cv, img, r.lx0, r.y0 + k1, Math.min(r.lx1, r.lx0 + 300 * k1), r.y1 - k1, 2), 6)).t;
         geom.tried.push({ kx: Math.round(t.g.kx0), y0: Math.round(r.y0), y1: Math.round(r.y1), t: s });
-        if (/別紙|紙仕様/.test(s)) { t.b = i; geom.anchorK = k; break search; }
+        // 縦の様式は字が小さく「別抵中業参無」「別光計稼入多無」のように読むことがある → 頭が「別」で「無・有・部」のある行も「別紙仕様書」とみなす（「別置」「別途」は除く。2026-12-26）
+        if (/別紙|紙仕様/.test(s) || (form !== 'landscape' && /^[^一-龠]{0,2}別(?![置途]).{2,}[無有部]/.test(s))) { t.b = i; geom.anchorK = k; break search; }
       }
       for (const { g, rs, ink, b } of tbl) {
-        let e = ink.lastIndexOf(true), lim = g.y1;
+        let e = ink.lastIndexOf(true), lim = rs[rs.length - 1].y1;
         if (b >= 0) { e = b; while (e + 1 < rs.length && ink[e + 1]) e++; const nx = ink.indexOf(true, e + 1); if (nx >= 0) lim = rs[nx].y0; }
-        const a = { x0: rs[e].lx0, y0: rs[e].y0, x1: rs[e].lx1, y1: rs[e].y1, bottom: lim };
+        // 空いた行の右端（区切り線の無い行なので表の右端）。e が -1 なら何も書かれていない表＝いちばん上から使う
+        const free = rs.slice(e + 1).filter(r => r.y1 <= lim + 1), r0 = rs[Math.max(0, e)], y1 = e < 0 ? rs[0].y0 : r0.y1;
+        const a = { x0: r0.lx0, y0: r0.y0, x1: free.length ? Math.max(...free.map(r => r.lx1)) : r0.lx1, y1, bottom: lim };
         geom.areas.push(a);
         if (b >= 0 && !geom.anchor) geom.anchor = a;
       }

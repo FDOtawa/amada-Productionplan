@@ -175,5 +175,23 @@
     for (const v of lines.V) if (v.y1 >= y0 && v.y0 <= y1) { const tv = Math.max(3, src.width / 400); g.fillRect((v.x - x0 - tv / 2) * scale, (v.y0 - y0 - 2) * scale, tv * scale, (v.y1 - v.y0 + 4) * scale); }
     return c;
   }
-  G.SpReader = { eraseLines, headerCells, binarize, findLines, markGroups, rows, isDot, isDotAt, dotsInColumn, dark, cellCanvas };
+  // 行の記入の量（2026-12-26）：罫線（横に長い黒・縦にほぼ全部が黒い列）を除いた黒が、いちばん集まっている所（幅 win）の画素の数。
+  // スキャンが少し傾くと罫線のかけらが行の中に入り、黒の割合で見ると空いた行も「記入あり」に見えた（2027年3月 10395115 など）
+  function rowInk(img, x0, y0, x1, y1, maxRun, win) {
+    x0 = Math.round(x0); x1 = Math.round(x1); y0 = Math.round(y0); y1 = Math.round(y1);
+    const W = x1 - x0, H = y1 - y0; if (W < 2 || H < 2) return 0;
+    const col = new Int32Array(W), full = new Int32Array(W);
+    for (let y = 0; y < H; y++) {
+      let s = -1; const o = (y0 + y) * img.w + x0;
+      for (let x = 0; x <= W; x++) {
+        const on = x < W && img.b[o + x];
+        if (on) { full[x]++; if (s < 0) s = x; }
+        else if (s >= 0) { if (x - s < maxRun) for (let q = s; q < x; q++) col[q]++; s = -1; }
+      }
+    }
+    let best = 0, sum = 0; const v = x => full[x] > H * 0.7 ? 0 : col[x];
+    for (let x = 0; x < W; x++) { sum += v(x); if (x >= win) sum -= v(x - win); if (sum > best) best = sum; }
+    return best;
+  }
+  G.SpReader = { rowInk, eraseLines, headerCells, binarize, findLines, markGroups, rows, isDot, isDotAt, dotsInColumn, dark, cellCanvas };
 })(window);
